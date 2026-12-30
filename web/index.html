@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic-Tac-Toe AI Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1024'/%3E%3Cpath d='M8 8l7 7M15 8l-7 7' stroke='%233ee3ff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='21' cy='21' r='4.5' fill='none' stroke='%23ff4fa7' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11"/><path class="x" d="M10 10l8 8M18 10l-8 8"/><circle class="o" cx="27" cy="27" r="5"/><path class="grid" d="M22 9v8M9 22h8M30 9v4M9 30h4"/></svg>
+      <div>
+        <h1>Tic-Tac-Toe <span>AI Lab</span></h1>
+        <p>Minimax · Alpha-Beta · Monte Carlo</p>
+      </div>
+    </div>
+    <div class="modes seg" id="modeSeg" aria-label="Mode"></div>
+    <div class="tools">
+      <button type="button" class="icon" id="soundBtn" aria-pressed="true" title="Sound (S)"></button>
+      <button type="button" class="icon" id="themeBtn" title="Theme"></button>
+      <button type="button" class="icon" id="keysBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </header>
+
+  <aside class="panel setup" aria-label="Game setup">
+    <section>
+      <h2>Board</h2>
+      <div class="seg seg-3" id="sizeSeg" aria-label="Board size"></div>
+    </section>
+    <section id="sideBox">
+      <h2>You play</h2>
+      <div class="seg seg-2" id="sideSeg" aria-label="Your mark"></div>
+    </section>
+    <div id="engines"></div>
+    <section id="speedBox">
+      <h2>Match</h2>
+      <label class="range">Move delay <output id="speedOut"></output>
+        <input type="range" id="speed" min="150" max="2000" step="50"></label>
+      <label class="switch"><input type="checkbox" id="auto"><span></span>Start the next game automatically</label>
+    </section>
+    <section>
+      <h2>Assist</h2>
+      <label class="switch"><input type="checkbox" id="vision"><span></span>AI vision <small>score every empty square</small></label>
+      <label class="switch"><input type="checkbox" id="coach"><span></span>Coach <small>grade each of your moves</small></label>
+    </section>
+    <button type="button" class="primary" id="newBtn">New game <kbd>N</kbd></button>
+  </aside>
+
+  <main class="arena" aria-label="Game">
+    <div class="players">
+      <div class="player" id="pX" data-mark="X">
+        <span class="badge x" aria-hidden="true">X</span>
+        <div class="who"><b></b><small></small></div>
+        <span class="score"></span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="draws"><span id="drawScore">0</span><small>draws</small></div>
+      <div class="player" id="pO" data-mark="O">
+        <span class="badge o" aria-hidden="true">O</span>
+        <div class="who"><b></b><small></small></div>
+        <span class="score"></span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <p id="status" role="status" aria-live="polite"></p>
+      <button type="button" class="chip" id="retryBtn" hidden>Retry</button>
+    </div>
+
+    <div class="stage">
+      <div class="evalbar" id="evalbar" role="img" aria-label="Evaluation">
+        <span class="ends x">X</span>
+        <div class="track"><div class="fill"></div><div class="mid"></div></div>
+        <span class="ends o">O</span>
+      </div>
+      <div class="frame">
+        <div class="cols" id="cols" aria-hidden="true"></div>
+        <div class="rows" id="rows" aria-hidden="true"></div>
+        <div class="board-wrap">
+          <div id="board" role="group" aria-label="Board. Use the arrow keys to move between squares."></div>
+          <svg id="strike" aria-hidden="true"></svg>
+          <div id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="evaltext" id="evalText"></p>
+    </div>
+
+    <div class="viewbar" id="viewbar" hidden>
+      <span id="viewText"></span>
+      <button type="button" class="chip" id="fromHere">Play on from here</button>
+      <button type="button" class="chip accent" id="liveBtn">Back to the game</button>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="undoBtn">Undo <kbd>U</kbd></button>
+      <button type="button" id="redoBtn">Redo <kbd>Y</kbd></button>
+      <button type="button" id="hintBtn">Hint <kbd>H</kbd></button>
+      <button type="button" id="replayBtn">Replay</button>
+      <button type="button" id="pauseBtn">Pause <kbd>P</kbd></button>
+    </div>
+    <label class="scrub"><span>History</span>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Move history"></label>
+  </main>
+
+  <aside class="panel insight" aria-label="AI insight">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-think-btn" data-tab="think">Thinking</button>
+      <button type="button" role="tab" id="tab-tree-btn" data-tab="tree">Search tree</button>
+      <button type="button" role="tab" id="tab-review-btn" data-tab="review">Review</button>
+      <button type="button" role="tab" id="tab-stats-btn" data-tab="stats">Stats</button>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="tab-think" aria-labelledby="tab-think-btn"></div>
+    <div class="tabpanel" role="tabpanel" id="tab-tree" aria-labelledby="tab-tree-btn"></div>
+    <div class="tabpanel" role="tabpanel" id="tab-review" aria-labelledby="tab-review-btn"></div>
+    <div class="tabpanel" role="tabpanel" id="tab-stats" aria-labelledby="tab-stats-btn"></div>
+  </aside>
+</div>
+
+<dialog id="keys" aria-labelledby="keysTitle">
+  <h2 id="keysTitle">Keyboard shortcuts</h2>
+  <dl>
+    <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Move between squares</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Play the focused square</dd>
+    <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Play a square on 3 × 3 (like a phone keypad)</dd>
+    <dt><kbd>N</kbd></dt><dd>New game</dd>
+    <dt><kbd>U</kbd> / <kbd>Y</kbd></dt><dd>Undo / redo</dd>
+    <dt><kbd>H</kbd></dt><dd>Hint</dd>
+    <dt><kbd>V</kbd></dt><dd>AI vision on or off</dd>
+    <dt><kbd>[</kbd> / <kbd>]</kbd></dt><dd>Step back / forward through the game</dd>
+    <dt><kbd>P</kbd></dt><dd>Pause or resume AI vs AI</dd>
+    <dt><kbd>S</kbd></dt><dd>Sound on or off</dd>
+  </dl>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
